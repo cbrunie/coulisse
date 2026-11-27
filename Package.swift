@@ -2,8 +2,8 @@
 import PackageDescription
 
 let package = Package(
-    name: "Coulisses",
+    name: "Coulisse",
     platforms: [.iOS(.v26), .tvOS(.v26)],
-    products: [.library(name: "Coulisses", targets: ["Coulisses"])],
-    targets: [.target(name: "Coulisses", resources: [.process("Resources")])]
+    products: [.library(name: "Coulisse", targets: ["Coulisse"])],
+    targets: [.target(name: "Coulisse", resources: [.process("Resources")])]
 )
