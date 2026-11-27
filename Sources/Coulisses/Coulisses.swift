@@ -1,11 +1,40 @@
 import SwiftUI
 import CoreText
 
-/// Les couleurs du thème sombre de l'app web DroppedNeedle (`frontend/src/app.css`).
+/// Les couleurs d'une app : trois fonds, du plus sombre au plus clair, et sa couleur de marque
+/// avec le texte qui se lit dessus.
+public struct Palette: Sendable {
+    public var base100: Color
+    public var base200: Color
+    public var base300: Color
+    public var brand: Color
+    public var brandContent: Color
+
+    public init(base100: Color, base200: Color, base300: Color, brand: Color, brandContent: Color) {
+        self.base100 = base100
+        self.base200 = base200
+        self.base300 = base300
+        self.brand = brand
+        self.brandContent = brandContent
+    }
+
+    /// Le thème sombre de l'app web DroppedNeedle (`frontend/src/app.css`), celui de Platine.
+    public static let droppedNeedle = Palette(base100: Color(hex: 0x0D120A), base200: Color(hex: 0x161D12),
+                                              base300: Color(hex: 0x1F271B), brand: Color(hex: 0xBBDB9B),
+                                              brandContent: Color(hex: 0x0D120A))
+
+    /// Celle de l'app : à choisir au lancement, avant le premier écran.
+    /// ponytail: un réglage global posé une fois ; un `Environment` si une app devait changer de palette en route.
+    nonisolated(unsafe) public static var current = droppedNeedle
+}
+
 public extension Color {
-    static let base100 = Color(hex: 0x0D120A)
-    static let base200 = Color(hex: 0x161D12)
-    static let base300 = Color(hex: 0x1F271B)
+    static var base100: Color { Palette.current.base100 }
+    static var base200: Color { Palette.current.base200 }
+    static var base300: Color { Palette.current.base300 }
+    /// La couleur de marque de l'app : sauge pour Platine.
+    static var brand: Color { Palette.current.brand }
+    static var brandContent: Color { Palette.current.brandContent }
     static let sky = Color(hex: 0xAED5F2)
     static let skyContent = Color(hex: 0x071520)
     static let sage = Color(hex: 0xBBDB9B)
@@ -92,7 +121,7 @@ public struct Pill: View {
     let text: String
     var color: Color
 
-    public init(text: String, color: Color = .sage) {
+    public init(text: String, color: Color = .brand) {
         self.text = text
         self.color = color
     }
@@ -103,6 +132,6 @@ public struct Pill: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(color, in: .capsule)
-            .foregroundStyle(Color.base100)
+            .foregroundStyle(Palette.current.brandContent)
     }
 }
