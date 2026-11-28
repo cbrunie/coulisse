@@ -22,9 +22,6 @@ public struct PageTitle<Trailing: View>: View {
             Spacer(minLength: 0)
             trailing
         }
-        // Remonte sous la barre de navigation, vide tant que l'en-tête se voit : le titre tombe un peu
-        // plus bas que le grand titre d'iOS, sans laisser une ligne vide au-dessus.
-        .padding(.top, -66)
     }
 }
 
@@ -99,6 +96,16 @@ public struct SearchField: View {
 }
 
 public extension View {
+    /// La page remonte sous la barre de navigation, vide tant que son en-tête se voit : le titre tombe un
+    /// peu plus bas que le grand titre d'iOS, sans ligne vide au-dessus. À mettre sur le défilement.
+    func underEmptyBar() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        safeAreaPadding(.top, -30)
+        #endif
+    }
+
     /// Pas de titre dans la barre tant que l'en-tête de la page se voit ; il revient, petit, une fois
     /// dépassé. `after` : la hauteur défilée à partir de laquelle il revient ; par défaut, plus de la
     /// moitié de l'écran (un en-tête d'image).
