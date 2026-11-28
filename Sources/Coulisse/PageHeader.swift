@@ -25,7 +25,7 @@ public struct PageTitle<Trailing: View>: View {
             trailing
         }
         // Juste sous l'heure : la page passe sous la barre (`underEmptyBar`), c'est l'en-tête qui se place.
-        .padding(.top, statusBar + 6)
+        .padding(.top, statusBar - 14)
     }
 }
 
