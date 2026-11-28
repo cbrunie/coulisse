@@ -77,7 +77,13 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
         host.layout.sectionInset = UIEdgeInsets(top: 0, left: margin, bottom: spacing, right: margin)
         host.layout.headerReferenceSize = sections.first?.title == nil ? .zero : CGSize(width: 0, height: titleSize * 2)
         host.show(toggle, margin: margin)
-        host.grid.reloadData()
+        // Seulement si le contenu a changé : recharger à chaque mise à jour de la page réinitialisait
+        // le focus en boucle (une liste paginée qui charge, l'app ne répondait plus à Menu).
+        let shape = sections.map { section in [AnyHashable(section.title)] + section.items.map { AnyHashable($0.id) } }
+        if shape != context.coordinator.shape {
+            context.coordinator.shape = shape
+            host.grid.reloadData()
+        }
     }
 
     /// La grille, et au-dessus la bande du bouton : un guide de focus la couvre à gauche du bouton,
@@ -140,6 +146,7 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
 
     public final class Coordinator: NSObject, UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDataSourcePrefetching {
         var view: TVGrid?
+        var shape: [[AnyHashable]] = []
 
         private func element(_ path: IndexPath) -> Element? { view?.sections[path.section].items[path.item] }
 
@@ -157,10 +164,15 @@ public struct TVGrid<Element: Identifiable, Cell: View>: UIViewRepresentable {
             cell.configurationUpdateHandler = { cell, state in
                 cell.contentConfiguration = UIHostingConfiguration { make(element, state.isFocused) }.margins(.all, 0)
             }
-            if path.section == view.sections.count - 1, path.item == view.sections[path.section].items.count - 1 {
-                view.reachedEnd?()
-            }
             return cell
+        }
+
+        /// La dernière case vraiment à l'écran, pas seulement préparée d'avance : sinon chaque page
+        /// chargée en redemandait une autre, sans fin.
+        public func collectionView(_ collection: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt path: IndexPath) {
+            guard let view, path.section == view.sections.count - 1,
+                  path.item == view.sections[path.section].items.count - 1 else { return }
+            view.reachedEnd?()
         }
 
         public func collectionView(_ collection: UICollectionView, viewForSupplementaryElementOfKind kind: String,
