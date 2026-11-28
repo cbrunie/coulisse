@@ -56,11 +56,15 @@ private let fontsRegistered: Void = {
 }()
 
 public extension Font {
+    /// Multiplie les tailles de `display` : une app qui reprend sur Apple TV ses pages de l'iPhone
+    /// y met l'échelle de la télé (les polices du système y sont déjà plus grandes).
+    nonisolated(unsafe) static var displayScale: CGFloat = 1
+
     /// Space Grotesk, la police des titres du web (`--font-display`).
     static func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .body,
                         weight: Font.Weight = .bold) -> Font {
         _ = fontsRegistered
-        return .custom("Space Grotesk", size: size, relativeTo: style).weight(weight)
+        return .custom("Space Grotesk", size: size * displayScale, relativeTo: style).weight(weight)
     }
 }
 
