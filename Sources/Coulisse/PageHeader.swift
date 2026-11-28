@@ -22,7 +22,9 @@ public struct PageTitle<Trailing: View>: View {
             Spacer(minLength: 0)
             trailing
         }
-        .padding(.top, 14)
+        // Remonte sous la barre de navigation, vide tant que l'en-tête se voit : le titre tombe un peu
+        // plus bas que le grand titre d'iOS, sans laisser une ligne vide au-dessus.
+        .padding(.top, -34)
     }
 }
 
