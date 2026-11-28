@@ -131,3 +131,70 @@ public struct LetterGrid<Item: Identifiable, Cell: View>: View where Item.ID: Cu
         }
     }
 }
+
+/// Le titre d'une lettre dans une liste : sans fond ni séparateur.
+public struct ListHeading: View {
+    let title: String
+
+    public init(title: String) { self.title = title }
+
+    public var body: some View {
+        Text(title).font(.display(20, relativeTo: .title3))
+            .accessibilityAddTraits(.isHeader)
+            .listRowBackground(Color.clear)
+            #if !os(tvOS)
+            .listRowSeparator(.hidden)
+            #endif
+    }
+}
+
+/// Une longue liste rangée par lettre, avec la réglette par-dessus son bord droit (comme l'index
+/// natif, la liste garde toute sa largeur) : les artistes et les morceaux de Platine.
+/// `top` passe avant les lettres (un bouton de lecture, un squelette) ; `showsRail` la cache
+/// (pendant une recherche, un chargement).
+public struct LetterList<Item: Identifiable, Row: View, Top: View>: View where Item.ID: CustomStringConvertible {
+    let sections: [LetterSection<Item>]
+    let showsRail: Bool
+    let top: Top
+    let row: (Item) -> Row
+    @State private var tracker = LetterTracker()
+
+    public init(_ sections: [LetterSection<Item>], showsRail: Bool = true, @ViewBuilder top: () -> Top = { EmptyView() },
+                @ViewBuilder row: @escaping (Item) -> Row) {
+        self.sections = sections
+        self.showsRail = showsRail
+        self.top = top()
+        self.row = row
+    }
+
+    public var body: some View {
+        ScrollViewReader { proxy in
+            List {
+                top
+                ForEach(sections) { section in
+                    ListHeading(title: section.letter)
+                    ForEach(section.items) { item in
+                        row(item)
+                            .id(item.id.description)
+                            .tracksLetter(section.letter, id: item.id.description, in: tracker)
+                            .listRowBackground(Color.clear)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .scrollIndicators(.never)
+            .tracksListTop(in: tracker)
+            #if !os(tvOS)
+            .overlay(alignment: .trailing) {
+                if showsRail, !sections.isEmpty {
+                    AlphabetRail(available: sections.map(\.letter), tracker: tracker) { letter in
+                        if let first = sections.first(where: { $0.letter == letter })?.items.first {
+                            proxy.scrollTo(first.id.description, anchor: .top)
+                        }
+                    }
+                }
+            }
+            #endif
+        }
+    }
+}
