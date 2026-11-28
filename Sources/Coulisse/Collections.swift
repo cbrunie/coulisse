@@ -3,24 +3,45 @@ import SwiftUI
 // Les rayons et les longues grilles par lettre, partagés par Platine et Projecteur : mêmes marges,
 // jamais de barre de défilement (même sur Mac avec une souris), la même réglette.
 
-/// Un rayon : un titre (et un sous-titre), un accessoire à droite (« Tout voir »), et des cartes
-/// qui défilent de côté.
-public struct Rail<Content: View, Accessory: View>: View {
+/// Le titre d'un rayon, et son sous-titre ; avec `chevron`, il se lit comme un lien vers le rayon entier.
+public struct RailTitle: View {
     let title: String
     let subtitle: String?
+    let size: CGFloat
+    let chevron: Bool
+
+    public init(_ title: String, subtitle: String? = nil, size: CGFloat = 20, chevron: Bool = false) {
+        self.title = title
+        self.subtitle = subtitle
+        self.size = size
+        self.chevron = chevron
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(title).font(.display(size, relativeTo: .title3))
+                if chevron { Image(systemName: "chevron.right").font(.headline).foregroundStyle(.secondary) }
+            }
+            if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+        }
+    }
+}
+
+/// Un rayon : son en-tête (d'ordinaire un `RailTitle`), un accessoire à droite (« Tout voir »), et
+/// des cartes qui défilent de côté.
+public struct Rail<Header: View, Content: View, Accessory: View>: View {
     let spacing: CGFloat
     let margin: CGFloat
-    let titleSize: CGFloat
+    let header: Header
     let content: Content
     let accessory: Accessory
 
-    public init(_ title: String, subtitle: String? = nil, spacing: CGFloat = 14, margin: CGFloat = 16, titleSize: CGFloat = 20,
+    public init(spacing: CGFloat = 14, margin: CGFloat = 16, @ViewBuilder header: () -> Header,
                 @ViewBuilder content: () -> Content, @ViewBuilder accessory: () -> Accessory = { EmptyView() }) {
-        self.title = title
-        self.subtitle = subtitle
         self.spacing = spacing
         self.margin = margin
-        self.titleSize = titleSize
+        self.header = header()
         self.content = content()
         self.accessory = accessory()
     }
@@ -28,10 +49,7 @@ public struct Rail<Content: View, Accessory: View>: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.display(titleSize, relativeTo: .title3))
-                    if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
-                }
+                header
                 Spacer()
                 accessory.font(.subheadline).foregroundStyle(.secondary)
             }
@@ -44,6 +62,15 @@ public struct Rail<Content: View, Accessory: View>: View {
             .scrollIndicators(.never)
             .scrollClipDisabled()
         }
+    }
+}
+
+public extension Rail where Header == RailTitle {
+    /// Un rayon au titre simple.
+    init(_ title: String, subtitle: String? = nil, titleSize: CGFloat = 20, spacing: CGFloat = 14, margin: CGFloat = 16,
+         @ViewBuilder content: () -> Content, @ViewBuilder accessory: () -> Accessory = { EmptyView() }) {
+        self.init(spacing: spacing, margin: margin, header: { RailTitle(title, subtitle: subtitle, size: titleSize) },
+                  content: content, accessory: accessory)
     }
 }
 
