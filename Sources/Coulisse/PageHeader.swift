@@ -15,6 +15,8 @@ public struct PageTitle<Trailing: View>: View {
         self.trailing = trailing()
     }
 
+    @Environment(\.statusBarInset) private var statusBar
+
     public var body: some View {
         HStack(alignment: .center, spacing: 12) {
             Text(title).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.7)
@@ -22,6 +24,8 @@ public struct PageTitle<Trailing: View>: View {
             Spacer(minLength: 0)
             trailing
         }
+        // Juste sous l'heure : la page passe sous la barre (`underEmptyBar`), c'est l'en-tête qui se place.
+        .padding(.top, statusBar + 6)
     }
 }
 
@@ -96,15 +100,9 @@ public struct SearchField: View {
 }
 
 public extension View {
-    /// La page remonte sous la barre de navigation, vide tant que son en-tête se voit : le titre tombe un
-    /// peu plus bas que le grand titre d'iOS, sans ligne vide au-dessus. À mettre sur le défilement.
-    func underEmptyBar() -> some View {
-        #if os(tvOS)
-        self
-        #else
-        contentMargins(.top, -30, for: .scrollContent)
-        #endif
-    }
+    /// Le défilement passe sous la barre de navigation, vide tant que l'en-tête de la page se voit ;
+    /// `PageTitle` se place alors juste sous l'heure. À mettre sur le défilement.
+    func underEmptyBar() -> some View { modifier(UnderEmptyBar()) }
 
     /// Pas de titre dans la barre tant que l'en-tête de la page se voit ; il revient, petit, une fois
     /// dépassé. `after` : la hauteur défilée à partir de laquelle il revient ; par défaut, plus de la
@@ -139,4 +137,33 @@ private struct TitleAfterHeader: ViewModifier {
             }
             #endif
     }
+}
+
+private struct UnderEmptyBar: ViewModifier {
+    @State private var statusBar: CGFloat = 0
+
+    #if !os(tvOS)
+    @MainActor private static func windowTop() -> CGFloat {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+        return windows.first { $0.isKeyWindow }?.safeAreaInsets.top ?? 0
+    }
+    #endif
+
+    func body(content: Content) -> some View {
+        #if os(tvOS)
+        content
+        #else
+        content
+            .environment(\.statusBarInset, statusBar)
+            .ignoresSafeArea(.container, edges: .top)
+            // La hauteur de l'heure et de l'île : celle de la fenêtre, sans la barre de navigation.
+            // Relue à chaque changement de taille (rotation) ; la fenêtre ne se lit que sur le fil principal.
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in statusBar = max(Self.windowTop(), 12) }
+        #endif
+    }
+}
+
+extension EnvironmentValues {
+    /// La hauteur de la barre d'état, pour un en-tête qui passe sous la barre de navigation.
+    @Entry var statusBarInset: CGFloat = 0
 }
