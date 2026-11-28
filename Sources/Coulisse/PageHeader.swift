@@ -102,7 +102,7 @@ public extension View {
         #if os(tvOS)
         self
         #else
-        safeAreaPadding(.top, -30)
+        contentMargins(.top, -30, for: .scrollContent)
         #endif
     }
 
