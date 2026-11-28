@@ -135,3 +135,15 @@ public struct Pill: View {
             .foregroundStyle(Palette.current.brandContent)
     }
 }
+
+/// Le genre d'écran, pour choisir une mise en page : iPad, Mac et Apple TV ont la place
+/// d'une page large (rayons, grilles) là où l'iPhone empile une liste.
+public enum Screen {
+    #if os(tvOS)
+    public static let isWide = true
+    #else
+    // ponytail: par appareil, pas par largeur de fenêtre ; un iPad en Split View étroit reste « large ».
+    // Passer par `horizontalSizeClass` si ça gêne.
+    @MainActor public static let isWide = UIDevice.current.userInterfaceIdiom != .phone
+    #endif
+}
