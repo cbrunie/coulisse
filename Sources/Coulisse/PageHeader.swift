@@ -56,8 +56,9 @@ public struct HeaderIcon: View {
 
     public var body: some View {
         Image(systemName: symbol)
-            .font(.body.weight(.semibold))
-            .foregroundStyle(.white)
+            .font(.body.weight(.medium))
+            // Comme un bouton de la barre d'iOS : l'icône à la couleur de l'app.
+            .foregroundStyle(.tint)
             .frame(width: 44, height: 44)
             .glassEffect(.regular.interactive(), in: .circle)
     }
