@@ -83,6 +83,8 @@ public extension View {
             LinearGradient(colors: [.base300, .base100], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
         )
+        // La barre latérale nomme déjà la page : le grand titre de tvOS se poserait sur son en-tête.
+        .toolbar(.hidden, for: .navigationBar)
         #else
         scrollContentBackground(.hidden)
             .background(
