@@ -143,12 +143,6 @@ private struct TitleAfterHeader: ViewModifier {
 private struct UnderEmptyBar: ViewModifier {
     @State private var statusBar: CGFloat = 0
 
-    #if !os(tvOS)
-    @MainActor private static func windowTop() -> CGFloat {
-        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
-        return windows.first { $0.isKeyWindow }?.safeAreaInsets.top ?? 0
-    }
-    #endif
 
     func body(content: Content) -> some View {
         #if os(tvOS)
@@ -159,7 +153,7 @@ private struct UnderEmptyBar: ViewModifier {
             .ignoresSafeArea(.container, edges: .top)
             // La hauteur de l'heure et de l'île : celle de la fenêtre, sans la barre de navigation.
             // Relue à chaque changement de taille (rotation) ; la fenêtre ne se lit que sur le fil principal.
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in statusBar = max(Self.windowTop(), 12) }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in statusBar = Screen.windowTop() }
         #endif
     }
 }
@@ -167,4 +161,27 @@ private struct UnderEmptyBar: ViewModifier {
 extension EnvironmentValues {
     /// La hauteur de la barre d'état, pour un en-tête qui passe sous la barre de navigation.
     @Entry var statusBarInset: CGFloat = 0
+}
+
+public extension View {
+    /// L'image d'un en-tête, derrière la vue qui fixe la mise en page : elle déborde de `bleed` points
+    /// dessous et s'efface sur ses `fade` derniers points. Le milieu du fondu se règle en points, pas en
+    /// proportion : il tombe au même endroit (entre les points d'un carrousel et le premier rayon, par
+    /// exemple) quelle que soit la hauteur de la fenêtre.
+    func heroBackdrop<Image: View>(bleed: CGFloat, fade: CGFloat, @ViewBuilder image: () -> Image) -> some View {
+        let image = image()
+        return background(alignment: .top) {
+            GeometryReader { geometry in
+                image
+                    .frame(width: geometry.size.width, height: geometry.size.height + bleed)
+                    .mask {
+                        VStack(spacing: 0) {
+                            Rectangle()
+                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: fade)
+                        }
+                    }
+            }
+            .allowsHitTesting(false)
+        }
+    }
 }

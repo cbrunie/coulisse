@@ -153,3 +153,17 @@ public enum Screen {
     @MainActor public static let isWide = UIDevice.current.userInterfaceIdiom != .phone
     #endif
 }
+
+#if !os(tvOS)
+public extension Screen {
+    /// L'heure et l'île, ou la barre de titre de la fenêtre : la hauteur au-dessus d'un en-tête qui passe
+    /// sous la barre de navigation. Au moins 12 pt.
+    @MainActor static func windowTop() -> CGFloat {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return max(windows.first { $0.isKeyWindow }?.safeAreaInsets.top ?? 0, 12)
+    }
+
+    /// Le bord des listes à en-tête : plus étroit sur iPad et Mac que celui des pages à rayons.
+    @MainActor static var listMargin: CGFloat { isWide ? 24 : 20 }
+}
+#endif
